@@ -1,16 +1,26 @@
 package dev.onyx;
 
 public enum Module {
-    WATERMARK("Logo"),
-    FPS("FPS"),
-    PING("Ping"),
-    COORDS("Coordinate"),
-    KEYSTROKES("Tasti premuti"),
-    ARMOR("Armatura"),
-    SPRINT("Scatto automatico");
+    WATERMARK("Logo", true),
+    FPS("FPS", true),
+    PING("Ping", true),
+    COORDS("Coordinate", true),
+    KEYSTROKES("Tasti premuti", true),
+    ARMOR("Stato armatura", true),
+    SPRINT("Scatto automatico", true),
+    DURABILITY("Avviso durabilità", true),
+    EFFECTS("Effetti pozioni", true),
+    FULLBRIGHT("Fullbright", false),
+    CHATBG("Sfondo chat", true),
+    OUTLINE("Contorno blocco", true);
 
     public final String label;
-    public boolean enabled = true;
+    public final boolean def;
+    public boolean enabled;
 
-    Module(String label) { this.label = label; }
+    Module(String label, boolean def) {
+        this.label = label;
+        this.def = def;
+        this.enabled = def;
+    }
 }

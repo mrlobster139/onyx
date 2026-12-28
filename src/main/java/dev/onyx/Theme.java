@@ -8,4 +8,5 @@ public final class Theme {
     public static final int HOVER = 0xFF151B2B;
     public static final int WHITE = 0xFFFFFFFF;
     public static final int GRAY = 0xFF6B7280;
+    public static final int RED = 0xFFFF5555;
 }

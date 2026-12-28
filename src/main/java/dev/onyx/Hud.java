@@ -5,14 +5,81 @@ import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 public final class Hud {
+    /** Gruppi spostabili. x e y a -1 indicano la posizione predefinita. */
+    public enum Element {
+        INFO("Info", 110, 58),
+        KEYS("Tasti", 64, 64),
+        ARMOR("Armatura", 52, 86),
+        EFFECTS("Effetti", 130, 60);
+
+        public final String label;
+        public final int w, h;
+        public int x = -1, y = -1;
+
+        Element(String label, int w, int h) {
+            this.label = label;
+            this.w = w;
+            this.h = h;
+        }
+
+        public int left(int screenWidth) {
+            int def = switch (this) {
+                case INFO, KEYS -> 5;
+                case ARMOR, EFFECTS -> screenWidth - w - 5;
+            };
+            return Math.max(0, Math.min(x < 0 ? def : x, screenWidth - w));
+        }
+
+        public int top(int screenHeight) {
+            int def = switch (this) {
+                case INFO, EFFECTS -> 5;
+                case KEYS -> 68;
+                case ARMOR -> screenHeight / 2 - h / 2;
+            };
+            return Math.max(0, Math.min(y < 0 ? def : y, screenHeight - h));
+        }
+    }
+
+    private static String message = "";
+    private static long messageUntil;
+
+    public static void message(String text) {
+        message = text;
+        messageUntil = System.currentTimeMillis() + 2500;
+    }
+
     public static void draw(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        int sw = g.guiWidth();
+        int sh = g.guiHeight();
 
+        info(g, mc, Element.INFO.left(sw), Element.INFO.top(sh));
+        if (Module.KEYSTROKES.enabled) keys(g, mc, Element.KEYS.left(sw), Element.KEYS.top(sh));
+        if (Module.ARMOR.enabled) armor(g, mc, Element.ARMOR.left(sw), Element.ARMOR.top(sh));
+        if (Module.EFFECTS.enabled) effects(g, mc, Element.EFFECTS.left(sw), Element.EFFECTS.top(sh));
+        if (Module.DURABILITY.enabled) durability(g, mc, sw, sh);
+
+        if (System.currentTimeMillis() < messageUntil) {
+            g.centeredText(mc.font, message, sw / 2, sh - 75, Theme.WHITE);
+        }
+    }
+
+    /** Pannello blu e nero dietro la chat quando è aperta. */
+    public static void chat(GuiGraphicsExtractor g) {
+        if (!Module.CHATBG.enabled || !(Minecraft.getInstance().gui.screen() instanceof ChatScreen)) return;
+        int bottom = g.guiHeight() - 38;
+        g.fill(0, bottom - 184, 332, bottom, Theme.PANEL);
+        g.fill(0, bottom - 185, 332, bottom - 184, Theme.BLUE);
+    }
+
+    private static void info(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
         List<String> lines = new ArrayList<>();
         if (Module.WATERMARK.enabled) lines.add("ONYX CLIENT");
         if (Module.FPS.enabled) lines.add("FPS  " + mc.getFps());
@@ -21,40 +88,67 @@ public final class Hud {
             if (info != null) lines.add("Ping  " + info.getLatency() + " ms");
         }
         if (Module.COORDS.enabled) {
-            lines.add("XYZ  " + (int) Math.floor(mc.player.getX()) + " "
-                    + (int) Math.floor(mc.player.getY()) + " " + (int) Math.floor(mc.player.getZ()));
+            lines.add("XYZ  " + mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ());
         }
-
-        int y = 5;
         for (String line : lines) {
-            box(g, 5, y, mc.font.width(line) + 10, 13);
-            g.text(mc.font, line, 11, y + 3, Theme.WHITE, false);
+            box(g, x, y, mc.font.width(line) + 10, 13);
+            g.text(mc.font, line, x + 6, y + 3, Theme.WHITE, false);
             y += 15;
         }
+    }
 
-        if (Module.KEYSTROKES.enabled) {
-            y += 3;
-            key(g, mc, "W", mc.options.keyUp, 27, y, 20);
-            key(g, mc, "A", mc.options.keyLeft, 5, y + 22, 20);
-            key(g, mc, "S", mc.options.keyDown, 27, y + 22, 20);
-            key(g, mc, "D", mc.options.keyRight, 49, y + 22, 20);
-            key(g, mc, "SPAZIO", mc.options.keyJump, 5, y + 44, 64);
-        }
+    private static void keys(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
+        key(g, mc, "W", mc.options.keyUp, x + 22, y, 20);
+        key(g, mc, "A", mc.options.keyLeft, x, y + 22, 20);
+        key(g, mc, "S", mc.options.keyDown, x + 22, y + 22, 20);
+        key(g, mc, "D", mc.options.keyRight, x + 44, y + 22, 20);
+        key(g, mc, "SPAZIO", mc.options.keyJump, x, y + 44, 64);
+    }
 
-        if (Module.ARMOR.enabled) {
-            int ax = g.guiWidth() - 24;
-            int ay = g.guiHeight() / 2 - 36;
-            for (EquipmentSlot slot : new EquipmentSlot[] {
-                    EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                ItemStack stack = mc.player.getItemBySlot(slot);
-                if (!stack.isEmpty()) {
-                    box(g, ax, ay, 20, 20);
-                    g.item(stack, ax + 2, ay + 2);
-                    g.itemDecorations(mc.font, stack, ax + 2, ay + 2);
+    private static void armor(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
+        for (EquipmentSlot slot : new EquipmentSlot[] {
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = mc.player.getItemBySlot(slot);
+            if (!stack.isEmpty()) {
+                box(g, x, y, 52, 20);
+                g.item(stack, x + 4, y + 2);
+                if (stack.isDamageableItem()) {
+                    int pct = percent(stack);
+                    g.text(mc.font, pct + "%", x + 23, y + 6, pct <= 10 ? Theme.RED : Theme.WHITE, false);
                 }
-                ay += 22;
             }
+            y += 22;
         }
+    }
+
+    private static void effects(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
+        for (MobEffectInstance effect : mc.player.getActiveEffects()) {
+            if (!effect.showIcon()) continue;
+            String name = effect.getEffect().value().getDisplayName().getString();
+            if (effect.getAmplifier() > 0) name += " " + (effect.getAmplifier() + 1);
+            int s = effect.getDuration() / 20;
+            String time = effect.isInfiniteDuration() ? "∞" : String.format("%d:%02d", s / 60, s % 60);
+            String line = name + "  " + time;
+            box(g, x, y, Math.max(130, mc.font.width(line) + 10), 13);
+            g.text(mc.font, line, x + 6, y + 3, Theme.WHITE, false);
+            y += 15;
+        }
+    }
+
+    private static void durability(GuiGraphicsExtractor g, Minecraft mc, int sw, int sh) {
+        int y = sh / 2 + 20;
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = mc.player.getItemBySlot(slot);
+            if (stack.isEmpty() || !stack.isDamageableItem() || percent(stack) > 10) continue;
+            g.centeredText(mc.font, "! " + stack.getHoverName().getString() + " quasi rotto ("
+                    + percent(stack) + "%)", sw / 2, y, Theme.RED);
+            y += 11;
+        }
+    }
+
+    private static int percent(ItemStack stack) {
+        return (stack.getMaxDamage() - stack.getDamageValue()) * 100 / stack.getMaxDamage();
     }
 
     private static void box(GuiGraphicsExtractor g, int x, int y, int w, int h) {

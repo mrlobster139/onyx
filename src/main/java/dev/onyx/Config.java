@@ -8,6 +8,8 @@ import net.fabricmc.loader.api.FabricLoader;
 
 public final class Config {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("onyx.properties");
+    /** Opacità originale dello sfondo chat, per poterla ripristinare. -1 = non modificata. */
+    public static double chatOpacity = -1;
 
     public static void load() {
         if (!Files.exists(FILE)) return;
@@ -15,9 +17,14 @@ public final class Config {
         try (var in = Files.newInputStream(FILE)) {
             p.load(in);
             for (Module m : Module.values()) {
-                m.enabled = Boolean.parseBoolean(p.getProperty(m.name(), "true"));
+                m.enabled = Boolean.parseBoolean(p.getProperty(m.name(), String.valueOf(m.def)));
             }
-        } catch (IOException e) {
+            for (Hud.Element e : Hud.Element.values()) {
+                e.x = Integer.parseInt(p.getProperty(e.name() + ".x", "-1"));
+                e.y = Integer.parseInt(p.getProperty(e.name() + ".y", "-1"));
+            }
+            chatOpacity = Double.parseDouble(p.getProperty("chatOpacity", "-1"));
+        } catch (IOException | NumberFormatException e) {
             e.printStackTrace();
         }
     }
@@ -25,6 +32,11 @@ public final class Config {
     public static void save() {
         Properties p = new Properties();
         for (Module m : Module.values()) p.setProperty(m.name(), String.valueOf(m.enabled));
+        for (Hud.Element e : Hud.Element.values()) {
+            p.setProperty(e.name() + ".x", String.valueOf(e.x));
+            p.setProperty(e.name() + ".y", String.valueOf(e.y));
+        }
+        p.setProperty("chatOpacity", String.valueOf(chatOpacity));
         try (var out = Files.newOutputStream(FILE)) {
             p.store(out, "Onyx Client");
         } catch (IOException e) {

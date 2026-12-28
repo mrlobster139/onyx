@@ -5,32 +5,63 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public class OnyxClient implements ClientModInitializer {
     private KeyMapping menuKey;
     private KeyMapping zoomKey;
+    private KeyMapping saveKey;
     private Integer previousFov;
+    private boolean addedNightVision;
 
     @Override
     public void onInitializeClient() {
         Config.load();
+        Waypoints.load();
 
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("onyx", "main"));
         menuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.onyx.menu", InputConstants.KEY_RSHIFT, category));
         zoomKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.onyx.zoom", InputConstants.KEY_C, category));
+        saveKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.onyx.save", InputConstants.KEY_B, category));
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("onyx", "hud"),
                 graphics -> Hud.draw(graphics));
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath("onyx", "chat"), graphics -> Hud.chat(graphics));
+
+        LevelRenderEvents.BEFORE_GIZMOS.register(context -> outline());
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    }
+
+    private void outline() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!Module.OUTLINE.enabled || mc.player == null || mc.level == null) return;
+        HitResult hit = mc.player.pick(mc.player.blockInteractionRange(), 1.0F, false);
+        if (hit.getType() != HitResult.Type.BLOCK) return;
+        BlockPos pos = ((BlockHitResult) hit).getBlockPos();
+        var shape = mc.level.getBlockState(pos).getShape(mc.level, pos);
+        if (shape.isEmpty()) return;
+        Gizmos.cuboid(shape.bounds().move(pos).inflate(0.002),
+                GizmoStyle.strokeAndFill(Theme.BLUE, 3.0F, 0x302F7BFF));
     }
 
     private void tick(Minecraft mc) {
         while (menuKey.consumeClick()) mc.gui.setScreen(new MenuScreen());
+        while (saveKey.consumeClick()) Waypoints.addCurrent();
 
         // Zoom: abbassa il FOV finché tieni premuto il tasto
         var fov = mc.options.fov();
@@ -42,7 +73,33 @@ public class OnyxClient implements ClientModInitializer {
             previousFov = null;
         }
 
-        if (Module.SPRINT.enabled && mc.player != null && mc.options.keyUp.isDown()) {
+        // Sfondo chat: toglie quello originale per mostrare il nostro
+        var opacity = mc.options.textBackgroundOpacity();
+        if (Module.CHATBG.enabled && Config.chatOpacity < 0) {
+            Config.chatOpacity = opacity.get();
+            opacity.set(0.0);
+            Config.save();
+        } else if (!Module.CHATBG.enabled && Config.chatOpacity >= 0) {
+            opacity.set(Config.chatOpacity);
+            Config.chatOpacity = -1;
+            Config.save();
+        }
+
+        if (mc.player == null) return;
+
+        // Fullbright: visione notturna solo lato client
+        if (Module.FULLBRIGHT.enabled) {
+            if (!mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
+                mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION,
+                        MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
+                addedNightVision = true;
+            }
+        } else if (addedNightVision) {
+            mc.player.removeEffect(MobEffects.NIGHT_VISION);
+            addedNightVision = false;
+        }
+
+        if (Module.SPRINT.enabled && mc.options.keyUp.isDown()) {
             mc.options.keySprint.setDown(true);
         }
     }
