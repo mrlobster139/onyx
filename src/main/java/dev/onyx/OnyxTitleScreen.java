@@ -20,7 +20,7 @@ public class OnyxTitleScreen extends OnyxScreen {
         button("Multigiocatore", x, y + 22, 160, () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
         button("Impostazioni Onyx", x, y + 44, 160, () -> minecraft.gui.setScreen(new MenuScreen(this)));
         button("Opzioni", x, y + 66, 160,
-                () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options, false)));
+                new OptionsScreen(this, minecraft.options)));
         button("Esci dal gioco", x, y + 88, 160, () -> minecraft.stop());
         button("Menu originale", width - 90, 6, 84, () -> {
             TitleScreen vanilla = new TitleScreen();
