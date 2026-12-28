@@ -5,6 +5,7 @@
   "name": "Onyx Client",
   "description": "Client pulito blu e nero",
   "environment": "client",
+  "mixins": ["onyx.mixins.json"],
   "entrypoints": { "client": ["dev.onyx.OnyxClient"] },
   "depends": { "fabricloader": ">=0.20.0", "minecraft": "~26.4", "fabric-api": "*", "java": ">=25" }
 }

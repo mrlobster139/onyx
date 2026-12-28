@@ -22,6 +22,7 @@ public class OnyxClient implements ClientModInitializer {
     private KeyMapping menuKey;
     private KeyMapping zoomKey;
     private KeyMapping saveKey;
+    private KeyMapping lookKey;
     private Integer previousFov;
     private boolean addedNightVision;
 
@@ -37,6 +38,9 @@ public class OnyxClient implements ClientModInitializer {
                 new KeyMapping("key.onyx.zoom", InputConstants.KEY_C, category));
         saveKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.onyx.save", InputConstants.KEY_B, category));
+
+        lookKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.onyx.freelook", InputConstants.KEY_LALT, category));
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("onyx", "hud"),
                 graphics -> Hud.draw(graphics));
@@ -62,6 +66,13 @@ public class OnyxClient implements ClientModInitializer {
     private void tick(Minecraft mc) {
         while (menuKey.consumeClick()) mc.gui.setScreen(new MenuScreen());
         while (saveKey.consumeClick()) Waypoints.addCurrent();
+
+        // Freelook: attivo finché tieni premuto Alt
+        if (Module.FREELOOK.enabled && lookKey.isDown() && mc.player != null) {
+            Freelook.start(mc);
+        } else {
+            Freelook.stop(mc);
+        }
 
         // Zoom: abbassa il FOV finché tieni premuto il tasto
         var fov = mc.options.fov();

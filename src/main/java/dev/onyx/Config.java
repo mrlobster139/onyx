@@ -22,6 +22,7 @@ public final class Config {
             for (Hud.Element e : Hud.Element.values()) {
                 e.x = Integer.parseInt(p.getProperty(e.name() + ".x", "-1"));
                 e.y = Integer.parseInt(p.getProperty(e.name() + ".y", "-1"));
+                e.scale = Float.parseFloat(p.getProperty(e.name() + ".scale", "1.0"));
             }
             chatOpacity = Double.parseDouble(p.getProperty("chatOpacity", "-1"));
         } catch (IOException | NumberFormatException e) {
@@ -35,6 +36,7 @@ public final class Config {
         for (Hud.Element e : Hud.Element.values()) {
             p.setProperty(e.name() + ".x", String.valueOf(e.x));
             p.setProperty(e.name() + ".y", String.valueOf(e.y));
+            p.setProperty(e.name() + ".scale", String.valueOf(e.scale));
         }
         p.setProperty("chatOpacity", String.valueOf(chatOpacity));
         try (var out = Files.newOutputStream(FILE)) {

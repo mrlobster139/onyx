@@ -17,14 +17,14 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
-        g.centeredText(font, "Trascina i riquadri. Tasto destro: ripristina. Esc: chiudi",
+        g.centeredText(font, "Trascina: sposta. Rotella: dimensione. Destro: ripristina",
                 width / 2, height / 2 - 4, Theme.WHITE);
         for (Hud.Element e : Hud.Element.values()) {
             int x = e.left(width);
             int y = e.top(height);
-            g.fill(x, y, x + e.w, y + e.h, 0x402F7BFF);
-            g.fill(x, y, x + e.w, y + 1, Theme.BLUE);
-            g.text(font, e.label, x + 3, y + e.h - 10, Theme.WHITE, true);
+            g.fill(x, y, x + e.width(), y + e.height(), 0x402F7BFF);
+            g.fill(x, y, x + e.width(), y + 1, Theme.BLUE);
+            g.text(font, e.label + " " + Math.round(e.scale * 100) + "%", x + 3, y + e.height() - 10, Theme.WHITE, true);
         }
     }
 
@@ -33,10 +33,11 @@ public class HudEditorScreen extends Screen {
         for (Hud.Element e : Hud.Element.values()) {
             int x = e.left(width);
             int y = e.top(height);
-            if (event.x() < x || event.x() >= x + e.w || event.y() < y || event.y() >= y + e.h) continue;
+            if (event.x() < x || event.x() >= x + e.width() || event.y() < y || event.y() >= y + e.height()) continue;
             if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
                 e.x = -1;
                 e.y = -1;
+                e.scale = 1.0F;
                 Config.save();
             } else {
                 dragging = e;
@@ -46,6 +47,19 @@ public class HudEditorScreen extends Screen {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        for (Hud.Element e : Hud.Element.values()) {
+            int x = e.left(width);
+            int y = e.top(height);
+            if (mouseX < x || mouseX >= x + e.width() || mouseY < y || mouseY >= y + e.height()) continue;
+            e.scale = Math.max(0.5F, Math.min(2.0F, e.scale + (scrollY > 0 ? 0.1F : -0.1F)));
+            Config.save();
+            return true;
+        }
+        return false;
     }
 
     @Override

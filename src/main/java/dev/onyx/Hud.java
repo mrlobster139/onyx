@@ -21,6 +21,10 @@ public final class Hud {
         public final String label;
         public final int w, h;
         public int x = -1, y = -1;
+        public float scale = 1.0F;
+
+        public int width() { return Math.round(w * scale); }
+        public int height() { return Math.round(h * scale); }
 
         Element(String label, int w, int h) {
             this.label = label;
@@ -31,18 +35,18 @@ public final class Hud {
         public int left(int screenWidth) {
             int def = switch (this) {
                 case INFO, KEYS -> 5;
-                case ARMOR, EFFECTS -> screenWidth - w - 5;
+                case ARMOR, EFFECTS -> screenWidth - width() - 5;
             };
-            return Math.max(0, Math.min(x < 0 ? def : x, screenWidth - w));
+            return Math.max(0, Math.min(x < 0 ? def : x, screenWidth - width()));
         }
 
         public int top(int screenHeight) {
             int def = switch (this) {
                 case INFO, EFFECTS -> 5;
                 case KEYS -> 68;
-                case ARMOR -> screenHeight / 2 - h / 2;
+                case ARMOR -> screenHeight / 2 - height() / 2;
             };
-            return Math.max(0, Math.min(y < 0 ? def : y, screenHeight - h));
+            return Math.max(0, Math.min(y < 0 ? def : y, screenHeight - height()));
         }
     }
 
@@ -60,15 +64,23 @@ public final class Hud {
         int sw = g.guiWidth();
         int sh = g.guiHeight();
 
-        info(g, mc, Element.INFO.left(sw), Element.INFO.top(sh));
-        if (Module.KEYSTROKES.enabled) keys(g, mc, Element.KEYS.left(sw), Element.KEYS.top(sh));
-        if (Module.ARMOR.enabled) armor(g, mc, Element.ARMOR.left(sw), Element.ARMOR.top(sh));
-        if (Module.EFFECTS.enabled) effects(g, mc, Element.EFFECTS.left(sw), Element.EFFECTS.top(sh));
+        scaled(g, Element.INFO, () -> info(g, mc, 0, 0));
+        if (Module.KEYSTROKES.enabled) scaled(g, Element.KEYS, () -> keys(g, mc, 0, 0));
+        if (Module.ARMOR.enabled) scaled(g, Element.ARMOR, () -> armor(g, mc, 0, 0));
+        if (Module.EFFECTS.enabled) scaled(g, Element.EFFECTS, () -> effects(g, mc, 0, 0));
         if (Module.DURABILITY.enabled) durability(g, mc, sw, sh);
 
         if (System.currentTimeMillis() < messageUntil) {
             g.centeredText(mc.font, message, sw / 2, sh - 75, Theme.WHITE);
         }
+    }
+
+    private static void scaled(GuiGraphicsExtractor g, Element e, Runnable content) {
+        g.pose().pushMatrix();
+        g.pose().translate((float) e.left(g.guiWidth()), (float) e.top(g.guiHeight()));
+        g.pose().scale(e.scale, e.scale);
+        content.run();
+        g.pose().popMatrix();
     }
 
     /** Pannello blu e nero dietro la chat quando è aperta. */

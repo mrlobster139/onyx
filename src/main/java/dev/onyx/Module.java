@@ -12,7 +12,8 @@ public enum Module {
     EFFECTS("Effetti pozioni", true),
     FULLBRIGHT("Fullbright", false),
     CHATBG("Sfondo chat", true),
-    OUTLINE("Contorno blocco", true);
+    OUTLINE("Contorno blocco", true),
+    FREELOOK("Freelook (Alt)", true);
 
     public final String label;
     public final boolean def;
