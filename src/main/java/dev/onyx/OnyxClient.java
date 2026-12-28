@@ -25,8 +25,7 @@ public class OnyxClient implements ClientModInitializer {
                 new KeyMapping("key.onyx.zoom", InputConstants.KEY_C, category));
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("onyx", "hud"),
-                (graphics, delta) -> Hud.draw(graphics));
-
+                graphics -> Hud.draw(graphics));
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
