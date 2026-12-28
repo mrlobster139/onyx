@@ -9,6 +9,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -19,6 +22,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 public class OnyxClient implements ClientModInitializer {
+    /** Schermata originale richiesta apposta: non va sostituita. */
+    public static Screen allowed;
     private KeyMapping menuKey;
     private KeyMapping zoomKey;
     private KeyMapping saveKey;
@@ -64,6 +69,13 @@ public class OnyxClient implements ClientModInitializer {
     }
 
     private void tick(Minecraft mc) {
+        // Sostituisce menu principale e menu di pausa con quelli Onyx
+        Screen screen = mc.gui.screen();
+        if (screen != null && screen != allowed) {
+            if (screen.getClass() == TitleScreen.class) mc.gui.setScreen(new OnyxTitleScreen());
+            else if (screen.getClass() == PauseScreen.class) mc.gui.setScreen(new OnyxPauseScreen());
+        }
+
         while (menuKey.consumeClick()) mc.gui.setScreen(new MenuScreen());
         while (saveKey.consumeClick()) Waypoints.addCurrent();
 

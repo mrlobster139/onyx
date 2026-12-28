@@ -1,78 +1,95 @@
 package dev.onyx;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 
-public class MenuScreen extends Screen {
-    private static final int COL = 160;
-    private static final int ROW = 22;
+public class MenuScreen extends OnyxScreen {
+    private static final int W = 220;
+    private static final int ROW = 20;
+    private static final String[] TABS = {"HUD", "Visuale", "Utilità"};
+    private static int tab;
+    private final Screen parent;
 
     public MenuScreen() {
-        super(Component.literal("Onyx Client"));
+        this(null);
     }
 
-    private int rows() { return (Module.values().length + 1) / 2; }
-    private int panelHeight() { return 30 + rows() * ROW + 32; }
-    private int left() { return (width - COL * 2) / 2; }
-    private int top() { return (height - panelHeight()) / 2; }
+    public MenuScreen(Screen parent) {
+        super("Onyx Client");
+        this.parent = parent;
+    }
+
+    private static int tabOf(Module m) {
+        return switch (m) {
+            case WATERMARK, FPS, PING, COORDS, KEYSTROKES, ARMOR, EFFECTS -> 0;
+            case FULLBRIGHT, CHATBG, OUTLINE, FREELOOK -> 1;
+            default -> 2;
+        };
+    }
+
+    private List<Module> shown() {
+        List<Module> list = new ArrayList<>();
+        for (Module m : Module.values()) if (tabOf(m) == tab) list.add(m);
+        return list;
+    }
+
+    private int left() { return (width - W) / 2; }
+    private int top() { return (height - 224) / 2; }
+
+    @Override
+    protected void init() {
+        buttons.clear();
+        int x = left();
+        int y = top();
+        for (int i = 0; i < TABS.length; i++) {
+            int index = i;
+            button(TABS[i], x + i * 74, y + 26, 72, () -> tab = index);
+        }
+        button("Sposta HUD", x, y + 198, 108, () -> minecraft.gui.setScreen(new HudEditorScreen()));
+        button("Coordinate", x + 112, y + 198, 108, () -> minecraft.gui.setScreen(new WaypointScreen()));
+    }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
+        background(g, minecraft.level != null);
         int x = left();
         int y = top();
-        double mx = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
-        double my = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
+        title(g, "ONYX CLIENT", y, 2.0F);
+        drawButtons(g);
+        g.fill(x + tab * 74, y + 44, x + tab * 74 + 72, y + 46, Theme.BLUE);
 
-        g.fill(x, y, x + COL * 2, y + panelHeight(), Theme.BLACK);
-        g.fill(x, y, x + COL * 2, y + 2, Theme.BLUE);
-        g.centeredText(font, "ONYX CLIENT", width / 2, y + 12, Theme.BLUE);
-
-        Module[] modules = Module.values();
-        for (int i = 0; i < modules.length; i++) {
-            int cx = x + (i % 2) * COL;
-            int cy = y + 30 + (i / 2) * ROW;
-            if (mx >= cx && mx < cx + COL && my >= cy && my < cy + ROW) {
-                g.fill(cx, cy, cx + COL, cy + ROW, Theme.HOVER);
-            }
-            g.text(font, modules[i].label, cx + 10, cy + 7, Theme.WHITE, false);
-            int sx = cx + COL - 32;
-            g.fill(sx, cy + 6, sx + 24, cy + 16, modules[i].enabled ? Theme.BLUE : Theme.GRAY);
-            int knob = modules[i].enabled ? sx + 15 : sx + 1;
-            g.fill(knob, cy + 7, knob + 8, cy + 15, Theme.WHITE);
+        int rowY = y + 52;
+        for (Module m : shown()) {
+            boolean hover = mouseX() >= x && mouseX() < x + W && mouseY() >= rowY && mouseY() < rowY + ROW - 2;
+            g.fill(x, rowY, x + W, rowY + ROW - 2, hover ? Theme.HOVER : 0xFF10131C);
+            g.text(font, m.label, x + 8, rowY + 5, Theme.WHITE, false);
+            int sx = x + W - 30;
+            g.fill(sx, rowY + 4, sx + 24, rowY + 14, m.enabled ? Theme.BLUE : Theme.GRAY);
+            int knob = m.enabled ? sx + 15 : sx + 1;
+            g.fill(knob, rowY + 5, knob + 8, rowY + 13, Theme.WHITE);
+            rowY += ROW;
         }
-
-        int by = y + 36 + rows() * ROW;
-        button(g, "Sposta HUD", x + 8, by, mx, my);
-        button(g, "Coordinate salvate", x + COL + 8, by, mx, my);
-    }
-
-    private void button(GuiGraphicsExtractor g, String text, int x, int y, double mx, double my) {
-        boolean hover = mx >= x && mx < x + COL - 16 && my >= y && my < y + 20;
-        g.fill(x, y, x + COL - 16, y + 20, hover ? Theme.BLUE : Theme.HOVER);
-        g.centeredText(font, text, x + (COL - 16) / 2, y + 6, Theme.WHITE);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double mx = event.x() - left();
-        double my = event.y() - top() - 30;
-        if (mx >= 0 && mx < COL * 2 && my >= 0) {
-            int column = (int) mx / COL;
-            int index = (int) my / ROW * 2 + column;
-            if (my < rows() * ROW && index < Module.values().length) {
-                Module m = Module.values()[index];
-                m.enabled = !m.enabled;
-                Config.save();
-                return true;
-            }
-            if (my >= rows() * ROW + 6 && my < rows() * ROW + 26) {
-                minecraft.gui.setScreen(column == 0 ? new HudEditorScreen() : new WaypointScreen());
-                return true;
-            }
+        double my = event.y() - top() - 52;
+        List<Module> list = shown();
+        if (event.x() >= left() && event.x() < left() + W && my >= 0 && (int) my / ROW < list.size()) {
+            Module m = list.get((int) my / ROW);
+            m.enabled = !m.enabled;
+            Config.save();
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
     }
 
     @Override
