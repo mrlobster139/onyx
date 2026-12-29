@@ -18,7 +18,7 @@ public class OnyxPauseScreen extends OnyxScreen {
         button("Torna al gioco", x, y, 160, () -> minecraft.gui.setScreen(null));
         button("Impostazioni Onyx", x, y + 22, 160, () -> minecraft.gui.setScreen(new MenuScreen(this)));
         button("Opzioni", x, y + 44, 160,
-                () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options, true)));
+                                () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
         button("Progressi, LAN e altro", x, y + 66, 160, () -> {
             PauseScreen vanilla = new PauseScreen(true);
             OnyxClient.allowed = vanilla;
