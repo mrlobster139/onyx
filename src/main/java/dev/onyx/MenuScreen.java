@@ -37,7 +37,7 @@ public class MenuScreen extends OnyxScreen {
     }
 
     private int left() { return (width - W) / 2; }
-    private int top() { return (height - 224) / 2; }
+    private int top() { return (height - 244) / 2; }
 
     @Override
     protected void init() {
@@ -50,6 +50,8 @@ public class MenuScreen extends OnyxScreen {
         }
         button("Sposta HUD", x, y + 198, 108, () -> minecraft.gui.setScreen(new HudEditorScreen()));
         button("Coordinate", x + 112, y + 198, 108, () -> minecraft.gui.setScreen(new WaypointScreen()));
+        button("Colori", x, y + 220, 108, () -> minecraft.gui.setScreen(new ColorScreen(this)));
+        button("Tasti", x + 112, y + 220, 108, () -> minecraft.gui.setScreen(new KeysScreen(this)));
     }
 
     @Override
@@ -59,7 +61,7 @@ public class MenuScreen extends OnyxScreen {
         int y = top();
         title(g, "ONYX CLIENT", y, 2.0F);
         drawButtons(g);
-        g.fill(x + tab * 74, y + 44, x + tab * 74 + 72, y + 46, Theme.BLUE);
+        g.fill(x + tab * 74, y + 44, x + tab * 74 + 72, y + 46, Theme.ACCENT);
 
         int rowY = y + 52;
         for (Module m : shown()) {
@@ -67,10 +69,16 @@ public class MenuScreen extends OnyxScreen {
             g.fill(x, rowY, x + W, rowY + ROW - 2, hover ? Theme.HOVER : 0xFF10131C);
             g.text(font, m.label, x + 8, rowY + 5, Theme.WHITE, false);
             int sx = x + W - 30;
-            g.fill(sx, rowY + 4, sx + 24, rowY + 14, m.enabled ? Theme.BLUE : Theme.GRAY);
+            g.fill(sx, rowY + 4, sx + 24, rowY + 14, m.enabled ? Theme.ACCENT : Theme.GRAY);
             int knob = m.enabled ? sx + 15 : sx + 1;
             g.fill(knob, rowY + 5, knob + 8, rowY + 13, Theme.WHITE);
             rowY += ROW;
+        }
+        if (tab == 2) {
+            g.fill(x, rowY, x + W, rowY + ROW - 2, 0xFF10131C);
+            g.text(font, "Volo creativa (clicca)", x + 8, rowY + 5, Theme.WHITE, false);
+            String value = Config.flyBoost == 1.0F ? "Normale" : Config.flyBoost + "x";
+            g.text(font, value, x + W - 8 - font.width(value), rowY + 5, Theme.ACCENT, false);
         }
     }
 
@@ -81,6 +89,12 @@ public class MenuScreen extends OnyxScreen {
         if (event.x() >= left() && event.x() < left() + W && my >= 0 && (int) my / ROW < list.size()) {
             Module m = list.get((int) my / ROW);
             m.enabled = !m.enabled;
+            Config.save();
+            return true;
+        }
+        if (tab == 2 && event.x() >= left() && event.x() < left() + W && my >= 0 && (int) my / ROW == list.size()) {
+            float f = Config.flyBoost;
+            Config.flyBoost = f < 1.5F ? 1.5F : f < 2.0F ? 2.0F : f < 4.0F ? 4.0F : 1.0F;
             Config.save();
             return true;
         }

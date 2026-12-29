@@ -22,6 +22,7 @@ public final class Hud {
         public final int w, h;
         public int x = -1, y = -1;
         public float scale = 1.0F;
+        public boolean background = true;
 
         public int width() { return Math.round(w * scale); }
         public int height() { return Math.round(h * scale); }
@@ -50,12 +51,13 @@ public final class Hud {
         }
     }
 
+    private static boolean boxes = true;
     private static String message = "";
     private static long messageUntil;
 
     public static void message(String text) {
         message = text;
-        messageUntil = System.currentTimeMillis() + 2500;
+        messageUntil = System.currentTimeMillis() + 3000;
     }
 
     public static void draw(GuiGraphicsExtractor g) {
@@ -70,17 +72,17 @@ public final class Hud {
         if (Module.EFFECTS.enabled) scaled(g, Element.EFFECTS, () -> effects(g, mc, 0, 0));
         if (Module.DURABILITY.enabled) durability(g, mc, sw, sh);
 
-        if (System.currentTimeMillis() < messageUntil) {
-            g.centeredText(mc.font, message, sw / 2, sh - 75, Theme.WHITE);
-        }
+        notification(g, mc, sw);
     }
 
     private static void scaled(GuiGraphicsExtractor g, Element e, Runnable content) {
+        boxes = e.background;
         g.pose().pushMatrix();
         g.pose().translate((float) e.left(g.guiWidth()), (float) e.top(g.guiHeight()));
         g.pose().scale(e.scale, e.scale);
         content.run();
         g.pose().popMatrix();
+        boxes = true;
     }
 
     /** Pannello blu e nero dietro la chat quando è aperta. */
@@ -88,7 +90,7 @@ public final class Hud {
         if (!Module.CHATBG.enabled || !(Minecraft.getInstance().gui.screen() instanceof ChatScreen)) return;
         int bottom = g.guiHeight() - 38;
         g.fill(0, bottom - 184, 332, bottom, Theme.PANEL);
-        g.fill(0, bottom - 185, 332, bottom - 184, Theme.BLUE);
+        g.fill(0, bottom - 185, 332, bottom - 184, Theme.ACCENT);
     }
 
     private static void info(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
@@ -163,13 +165,29 @@ public final class Hud {
         return (stack.getMaxDamage() - stack.getDamageValue()) * 100 / stack.getMaxDamage();
     }
 
+    /** Scheda in alto al centro: entra scorrendo, resta, poi esce. */
+    private static void notification(GuiGraphicsExtractor g, Minecraft mc, int sw) {
+        long left = messageUntil - System.currentTimeMillis();
+        if (left <= 0) return;
+        float in = Math.min(1.0F, (3000 - left) / 200.0F);
+        float out = Math.min(1.0F, left / 300.0F);
+        int w = Math.max(mc.font.width(message), mc.font.width("Coordinate salvate")) + 20;
+        int x = (sw - w) / 2;
+        int y = Math.round(-32 + 40 * Math.min(in, out));
+        g.fill(x, y, x + w, y + 28, Theme.BLACK);
+        g.fill(x, y + 26, x + Math.round(w * left / 3000.0F), y + 28, Theme.ACCENT);
+        g.centeredText(mc.font, "Coordinate salvate", sw / 2, y + 4, Theme.ACCENT);
+        g.centeredText(mc.font, message, sw / 2, y + 15, Theme.WHITE);
+    }
+
     private static void box(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        if (!boxes) return;
         g.fill(x, y, x + w, y + h, Theme.PANEL);
-        g.fill(x, y, x + 2, y + h, Theme.BLUE);
+        g.fill(x, y, x + 2, y + h, Theme.ACCENT);
     }
 
     private static void key(GuiGraphicsExtractor g, Minecraft mc, String text, KeyMapping key, int x, int y, int w) {
-        g.fill(x, y, x + w, y + 20, key.isDown() ? Theme.BLUE : Theme.PANEL);
+        if (boxes || key.isDown()) g.fill(x, y, x + w, y + 20, key.isDown() ? Theme.ACCENT : Theme.PANEL);
         g.centeredText(mc.font, text, x + w / 2, y + 6, Theme.WHITE);
     }
 }

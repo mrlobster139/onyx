@@ -11,6 +11,9 @@ public final class Config {
     /** Opacità originale dello sfondo chat, per poterla ripristinare. -1 = non modificata. */
     public static double chatOpacity = -1;
 
+    /** Moltiplicatore di volo in creativa: 1, 1.5, 2 o 4. */
+    public static float flyBoost = 1.0F;
+
     public static void load() {
         if (!Files.exists(FILE)) return;
         Properties p = new Properties();
@@ -24,6 +27,12 @@ public final class Config {
                 e.y = Integer.parseInt(p.getProperty(e.name() + ".y", "-1"));
                 e.scale = Float.parseFloat(p.getProperty(e.name() + ".scale", "1.0"));
             }
+            for (Hud.Element e : Hud.Element.values()) {
+                e.background = Boolean.parseBoolean(p.getProperty(e.name() + ".bg", "true"));
+            }
+            flyBoost = Float.parseFloat(p.getProperty("flyBoost", "1.0"));
+            Theme.ACCENT = 0xFF000000 | Integer.parseInt(p.getProperty("accent", String.valueOf(0x2F7BFF)));
+            Theme.setBackground(Integer.parseInt(p.getProperty("background", String.valueOf(0x0A0C12))));
             chatOpacity = Double.parseDouble(p.getProperty("chatOpacity", "-1"));
         } catch (IOException | NumberFormatException e) {
             e.printStackTrace();
@@ -38,6 +47,12 @@ public final class Config {
             p.setProperty(e.name() + ".y", String.valueOf(e.y));
             p.setProperty(e.name() + ".scale", String.valueOf(e.scale));
         }
+        for (Hud.Element e : Hud.Element.values()) {
+            p.setProperty(e.name() + ".bg", String.valueOf(e.background));
+        }
+        p.setProperty("flyBoost", String.valueOf(flyBoost));
+        p.setProperty("accent", String.valueOf(Theme.ACCENT & 0xFFFFFF));
+        p.setProperty("background", String.valueOf(Theme.BLACK & 0xFFFFFF));
         p.setProperty("chatOpacity", String.valueOf(chatOpacity));
         try (var out = Files.newOutputStream(FILE)) {
             p.store(out, "Onyx Client");

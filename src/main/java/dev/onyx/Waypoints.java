@@ -36,7 +36,7 @@ public final class Waypoints {
                 mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
         ALL.add(p);
         save();
-        Hud.message("Salvato: " + p.x() + " " + p.y() + " " + p.z());
+        Hud.message("X " + p.x() + "  Y " + p.y() + "  Z " + p.z());
     }
 
     public static void remove(Point p) {

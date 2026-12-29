@@ -2,28 +2,45 @@ package dev.onyx;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 
 /** Trascina i riquadri per spostare l'HUD. Tasto destro = posizione predefinita. */
-public class HudEditorScreen extends Screen {
+public class HudEditorScreen extends OnyxScreen {
     private Hud.Element dragging;
     private double offsetX, offsetY;
 
     public HudEditorScreen() {
-        super(Component.literal("Sposta HUD"));
+        super("Sposta HUD");
+    }
+
+    @Override
+    protected void init() {
+        buttons.clear();
+        Hud.Element[] all = Hud.Element.values();
+        for (int i = 0; i < all.length; i++) {
+            Hud.Element e = all[i];
+            button("Sfondo " + e.label, width / 2 - 202 + i * 102, height / 2 + 14, 98, () -> {
+                e.background = !e.background;
+                Config.save();
+            });
+        }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         g.centeredText(font, "Trascina: sposta. Rotella: dimensione. Destro: ripristina",
                 width / 2, height / 2 - 4, Theme.WHITE);
+        drawButtons(g);
+        for (Hud.Element e : Hud.Element.values()) {
+            int index = e.ordinal();
+            g.centeredText(font, e.background ? "Attivo" : "Spento", width / 2 - 153 + index * 102,
+                    height / 2 + 36, e.background ? Theme.ACCENT : Theme.GRAY);
+        }
         for (Hud.Element e : Hud.Element.values()) {
             int x = e.left(width);
             int y = e.top(height);
-            g.fill(x, y, x + e.width(), y + e.height(), 0x402F7BFF);
-            g.fill(x, y, x + e.width(), y + 1, Theme.BLUE);
+            g.fill(x, y, x + e.width(), y + e.height(), Theme.alpha(Theme.ACCENT, 0x40));
+            g.fill(x, y, x + e.width(), y + 1, Theme.ACCENT);
             g.text(font, e.label + " " + Math.round(e.scale * 100) + "%", x + 3, y + e.height() - 10, Theme.WHITE, true);
         }
     }

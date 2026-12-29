@@ -30,13 +30,13 @@ public abstract class OnyxScreen extends Screen {
 
     protected void background(GuiGraphicsExtractor g, boolean inWorld) {
         g.fillGradient(0, 0, width, height,
-                inWorld ? 0xC005060A : 0xFF05060A, inWorld ? 0xD00B1638 : 0xFF0B1638);
+                inWorld ? 0xC005060A : 0xFF05060A, inWorld ? Theme.alpha(Theme.dark(), 0xD0) : Theme.dark());
         long t = System.currentTimeMillis();
         for (int i = 0; i < 90; i++) {
             // posizioni fisse pseudo-casuali, con un leggero movimento
             int x = (int) (((i * 7919L) % 1000) * width / 1000);
             int y = (int) ((((i * 4801L) % 1000) * height / 1000 + t / 250) % Math.max(1, height));
-            g.fill(x, y, x + 1, y + 1, i % 5 == 0 ? 0xC02F7BFF : 0x70FFFFFF);
+            g.fill(x, y, x + 1, y + 1, i % 5 == 0 ? Theme.alpha(Theme.ACCENT, 0xC0) : 0x70FFFFFF);
         }
     }
 
@@ -44,7 +44,7 @@ public abstract class OnyxScreen extends Screen {
         g.pose().pushMatrix();
         g.pose().translate(width / 2.0F, (float) y);
         g.pose().scale(scale, scale);
-        g.centeredText(font, text, 1, 1, Theme.BLUE);
+        g.centeredText(font, text, 1, 1, Theme.ACCENT);
         g.centeredText(font, text, 0, 0, Theme.WHITE);
         g.pose().popMatrix();
     }
@@ -54,7 +54,7 @@ public abstract class OnyxScreen extends Screen {
         double my = mouseY();
         for (Btn b : buttons) {
             boolean hover = b.contains(mx, my);
-            g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + 18, hover ? Theme.BLUE : 0xFF2A3350);
+            g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + 18, hover ? Theme.ACCENT : 0xFF2A3350);
             g.fill(b.x() + 1, b.y() + 1, b.x() + b.w() - 1, b.y() + 17, hover ? Theme.HOVER : 0xFF10131C);
             g.centeredText(font, b.label(), b.x() + b.w() / 2, b.y() + 5, Theme.WHITE);
         }

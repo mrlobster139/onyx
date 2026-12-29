@@ -28,8 +28,10 @@ public class OnyxClient implements ClientModInitializer {
     private KeyMapping zoomKey;
     private KeyMapping saveKey;
     private KeyMapping lookKey;
-    private Integer previousFov;
+    private boolean boosted;
     private boolean addedNightVision;
+
+    public static KeyMapping[] keys;
 
     @Override
     public void onInitializeClient() {
@@ -46,6 +48,8 @@ public class OnyxClient implements ClientModInitializer {
 
         lookKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.onyx.freelook", InputConstants.KEY_LALT, category));
+
+        keys = new KeyMapping[] {menuKey, zoomKey, saveKey, lookKey};
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("onyx", "hud"),
                 graphics -> Hud.draw(graphics));
@@ -65,7 +69,7 @@ public class OnyxClient implements ClientModInitializer {
         var shape = mc.level.getBlockState(pos).getShape(mc.level, pos);
         if (shape.isEmpty()) return;
         Gizmos.cuboid(shape.bounds().move(pos).inflate(0.002),
-                GizmoStyle.strokeAndFill(Theme.BLUE, 3.0F, 0x302F7BFF));
+                GizmoStyle.strokeAndFill(Theme.ACCENT, 3.0F, Theme.alpha(Theme.ACCENT, 0x30)));
     }
 
     private void tick(Minecraft mc) {
@@ -86,15 +90,7 @@ public class OnyxClient implements ClientModInitializer {
             Freelook.stop(mc);
         }
 
-        // Zoom: abbassa il FOV finché tieni premuto il tasto
-        var fov = mc.options.fov();
-        if (zoomKey.isDown() && previousFov == null) {
-            previousFov = fov.get();
-            fov.set(30);
-        } else if (!zoomKey.isDown() && previousFov != null) {
-            fov.set(previousFov);
-            previousFov = null;
-        }
+        Zoom.tick(mc.gui.screen() == null && zoomKey.isDown());
 
         // Sfondo chat: toglie quello originale per mostrare il nostro
         var opacity = mc.options.textBackgroundOpacity();
@@ -109,6 +105,16 @@ public class OnyxClient implements ClientModInitializer {
         }
 
         if (mc.player == null) return;
+
+        // Volo veloce, solo in creativa
+        var abilities = mc.player.getAbilities();
+        if (mc.player.isCreative() && Config.flyBoost > 1.0F) {
+            abilities.setFlyingSpeed(0.05F * Config.flyBoost);
+            boosted = true;
+        } else if (boosted) {
+            abilities.setFlyingSpeed(0.05F);
+            boosted = false;
+        }
 
         // Fullbright: visione notturna solo lato client
         if (Module.FULLBRIGHT.enabled) {

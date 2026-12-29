@@ -28,8 +28,8 @@ public class WaypointScreen extends Screen {
         int x = left();
         int y = top();
         g.fill(x, y, x + W, y + 50 + MAX * 18, Theme.BLACK);
-        g.fill(x, y, x + W, y + 2, Theme.BLUE);
-        g.centeredText(font, "COORDINATE SALVATE", width / 2, y + 10, Theme.BLUE);
+        g.fill(x, y, x + W, y + 2, Theme.ACCENT);
+        g.centeredText(font, "COORDINATE SALVATE", width / 2, y + 10, Theme.ACCENT);
         g.centeredText(font, "Premi B in gioco per salvare", width / 2, y + 22, Theme.GRAY);
         int rowY = y + 40;
         for (Waypoints.Point p : shown()) {
