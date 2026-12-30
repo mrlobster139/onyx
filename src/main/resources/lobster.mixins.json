@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "dev.lobster.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "client": ["CameraMixin", "EntityMixin", "ScrollMixin", "KeyMappingMixin", "AvatarAccessor", "ClientInformationMixin"],
-  "injectors": { "defaultRequire": 1 }
-}
