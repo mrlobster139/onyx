@@ -14,7 +14,7 @@ public final class Hud {
     /** Gruppi spostabili. x e y a -1 indicano la posizione predefinita. */
     public enum Element {
         INFO("Info", 110, 58),
-        KEYS("Tasti", 64, 64),
+        KEYS("Tasti", 64, 86),
         ARMOR("Armatura", 52, 86),
         EFFECTS("Effetti", 130, 60);
 
@@ -67,7 +67,7 @@ public final class Hud {
         int sh = g.guiHeight();
 
         scaled(g, Element.INFO, () -> info(g, mc, 0, 0));
-        if (Module.KEYSTROKES.enabled) scaled(g, Element.KEYS, () -> keys(g, mc, 0, 0));
+        if (Module.KEYSTROKES.enabled || Module.CPS.enabled) scaled(g, Element.KEYS, () -> keys(g, mc, 0, 0));
         if (Module.ARMOR.enabled) scaled(g, Element.ARMOR, () -> armor(g, mc, 0, 0));
         if (Module.EFFECTS.enabled) scaled(g, Element.EFFECTS, () -> effects(g, mc, 0, 0));
         if (Module.DURABILITY.enabled) durability(g, mc, sw, sh);
@@ -113,7 +113,19 @@ public final class Hud {
         }
     }
 
+    private static void cps(GuiGraphicsExtractor g, Minecraft mc, String text, boolean left, int x, int y) {
+        box(g, x, y, 31, 20);
+        g.centeredText(mc.font, text, x + 16, y + 2, Theme.ACCENT);
+        g.centeredText(mc.font, String.valueOf(Cps.get(left)), x + 16, y + 11, Theme.WHITE);
+    }
+
     private static void keys(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
+        if (Module.CPS.enabled) {
+            int below = Module.KEYSTROKES.enabled ? y + 66 : y;
+            cps(g, mc, "SX", true, x, below);
+            cps(g, mc, "DX", false, x + 33, below);
+        }
+        if (!Module.KEYSTROKES.enabled) return;
         key(g, mc, "W", mc.options.keyUp, x + 22, y, 20);
         key(g, mc, "A", mc.options.keyLeft, x, y + 22, 20);
         key(g, mc, "S", mc.options.keyDown, x + 22, y + 22, 20);
@@ -173,12 +185,12 @@ public final class Hud {
         if (left <= 0) return;
         float in = Math.min(1.0F, (3000 - left) / 200.0F);
         float out = Math.min(1.0F, left / 300.0F);
-        int w = Math.max(mc.font.width(message), mc.font.width("Coordinate salvate")) + 20;
+        int w = Math.max(mc.font.width(message), mc.font.width("Lobster Client")) + 20;
         int x = (sw - w) / 2;
         int y = Math.round(-32 + 40 * Math.min(in, out));
         g.fill(x, y, x + w, y + 28, Theme.BLACK);
         g.fill(x, y + 26, x + Math.round(w * left / 3000.0F), y + 28, Theme.ACCENT);
-        g.centeredText(mc.font, "Coordinate salvate", sw / 2, y + 4, Theme.ACCENT);
+        g.centeredText(mc.font, "Lobster Client", sw / 2, y + 4, Theme.ACCENT);
         g.centeredText(mc.font, message, sw / 2, y + 15, Theme.WHITE);
     }
 

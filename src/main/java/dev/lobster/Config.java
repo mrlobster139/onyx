@@ -31,9 +31,35 @@ public final class Config {
 
     public static void load() {
         migrate(FILE, "onyx.properties");
-        if (!Files.exists(FILE)) return;
+        loadFrom(FILE);
+    }
+
+    private static Path profile(int number) {
+        return FILE.resolveSibling("lobster-profile-" + number + ".properties");
+    }
+
+    public static boolean hasProfile(int number) {
+        return Files.exists(profile(number));
+    }
+
+    public static void saveProfile(int number) {
+        saveTo(profile(number));
+    }
+
+    public static void loadProfile(int number) {
+        double opacity = chatOpacity;
+        boolean profiles = Module.PROFILES.enabled;
+        loadFrom(profile(number));
+        // stato del gioco, non preferenze: non va preso dal profilo
+        chatOpacity = opacity;
+        Module.PROFILES.enabled = profiles;
+        save();
+    }
+
+    private static void loadFrom(Path file) {
+        if (!Files.exists(file)) return;
         Properties p = new Properties();
-        try (var in = Files.newInputStream(FILE)) {
+        try (var in = Files.newInputStream(file)) {
             p.load(in);
             for (Module m : Module.values()) {
                 m.enabled = Boolean.parseBoolean(p.getProperty(m.name(), String.valueOf(m.def)));
@@ -49,6 +75,9 @@ public final class Config {
             flyBoost = Float.parseFloat(p.getProperty("flyBoost", "1.0"));
             Theme.ACCENT = 0xFF000000 | Integer.parseInt(p.getProperty("accent", String.valueOf(0x2F7BFF)));
             Theme.setBackground(Integer.parseInt(p.getProperty("background", String.valueOf(0x0A0C12))));
+            Crosshair.shape = Integer.parseInt(p.getProperty("cross.shape", "0"));
+            Crosshair.size = Integer.parseInt(p.getProperty("cross.size", "4"));
+            Crosshair.color = Integer.parseInt(p.getProperty("cross.color", String.valueOf(0xFFFFFF)));
             chatOpacity = Double.parseDouble(p.getProperty("chatOpacity", "-1"));
         } catch (IOException | NumberFormatException e) {
             e.printStackTrace();
@@ -56,6 +85,10 @@ public final class Config {
     }
 
     public static void save() {
+        saveTo(FILE);
+    }
+
+    private static void saveTo(Path file) {
         Properties p = new Properties();
         for (Module m : Module.values()) p.setProperty(m.name(), String.valueOf(m.enabled));
         for (Hud.Element e : Hud.Element.values()) {
@@ -69,8 +102,11 @@ public final class Config {
         p.setProperty("flyBoost", String.valueOf(flyBoost));
         p.setProperty("accent", String.valueOf(Theme.ACCENT & 0xFFFFFF));
         p.setProperty("background", String.valueOf(Theme.BLACK & 0xFFFFFF));
+        p.setProperty("cross.shape", String.valueOf(Crosshair.shape));
+        p.setProperty("cross.size", String.valueOf(Crosshair.size));
+        p.setProperty("cross.color", String.valueOf(Crosshair.color));
         p.setProperty("chatOpacity", String.valueOf(chatOpacity));
-        try (var out = Files.newOutputStream(FILE)) {
+        try (var out = Files.newOutputStream(file)) {
             p.store(out, "Lobster Client");
         } catch (IOException e) {
             e.printStackTrace();

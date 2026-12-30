@@ -63,7 +63,7 @@ public final class Markers {
             int y = (int) (halfH + dy);
             String text = p.name() + "  " + Math.round(mc.player.position().distanceTo(target)) + "m";
             int w = mc.font.width(text) / 2 + 3;
-            g.fill(x - 2, y - 2, x + 3, y + 3, Theme.ACCENT);
+            g.fill(x - 2, y - 2, x + 3, y + 3, p.shownColor());
             g.fill(x - w, y + 5, x + w, y + 17, Theme.PANEL);
             g.centeredText(mc.font, text, x, y + 7, Theme.WHITE);
         }

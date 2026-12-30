@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 
 public class MenuScreen extends LobsterScreen {
-    private static final int W = 220;
+    private static final int W = 300;
     private static final int ROW = 20;
     private static final String[] TABS = {"HUD", "Visuale", "Utilità"};
     private static int tab;
@@ -24,8 +24,8 @@ public class MenuScreen extends LobsterScreen {
 
     private static int tabOf(Module m) {
         return switch (m) {
-            case WATERMARK, FPS, PING, COORDS, KEYSTROKES, ARMOR, EFFECTS -> 0;
-            case FULLBRIGHT, CHATBG, OUTLINE, FREELOOK -> 1;
+            case WATERMARK, FPS, PING, COORDS, KEYSTROKES, ARMOR, EFFECTS, CPS -> 0;
+            case FULLBRIGHT, CHATBG, OUTLINE, FREELOOK, CROSSHAIR -> 1;
             default -> 2;
         };
     }
@@ -46,12 +46,25 @@ public class MenuScreen extends LobsterScreen {
         int y = top();
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
-            button(TABS[i], x + i * 74, y + 26, 72, () -> tab = index);
+            button(TABS[i], x + i * 101, y + 26, 98, () -> tab = index);
         }
-        button("Sposta HUD", x, y + 198, 108, () -> minecraft.gui.setScreen(new HudEditorScreen()));
-        button("Coordinate", x + 112, y + 198, 108, () -> minecraft.gui.setScreen(new WaypointScreen()));
-        button("Colori", x, y + 220, 108, () -> minecraft.gui.setScreen(new ColorScreen(this)));
-        button("Tasti", x + 112, y + 220, 108, () -> minecraft.gui.setScreen(new KeysScreen(this)));
+        button("Sposta HUD", x, y + 160, 148, () -> minecraft.gui.setScreen(new HudEditorScreen()));
+        button("Coordinate", x + 152, y + 160, 148, () -> minecraft.gui.setScreen(new WaypointScreen()));
+        button("Colori", x, y + 182, 148, () -> minecraft.gui.setScreen(new ColorScreen(this)));
+        button("Tasti", x + 152, y + 182, 148, () -> minecraft.gui.setScreen(new KeysScreen(this)));
+        button("Mirino", x, y + 204, 148, () -> minecraft.gui.setScreen(new CrosshairScreen(this)));
+        button("Profili", x + 152, y + 204, 148, () -> {
+            if (Module.PROFILES.enabled) minecraft.gui.setScreen(new ProfilesScreen(this));
+            else Hud.message("Profili disattivati");
+        });
+    }
+
+    /** Posizione della cella i nella griglia a due colonne. */
+    private int cellX(int i) { return left() + (i % 2) * 152; }
+    private int cellY(int i) { return top() + 52 + (i / 2) * ROW; }
+
+    private boolean inCell(int i, double mx, double my) {
+        return mx >= cellX(i) && mx < cellX(i) + 148 && my >= cellY(i) && my < cellY(i) + ROW - 2;
     }
 
     @Override
@@ -61,38 +74,41 @@ public class MenuScreen extends LobsterScreen {
         int y = top();
         title(g, "LOBSTER CLIENT", y, 2.0F);
         drawButtons(g);
-        g.fill(x + tab * 74, y + 44, x + tab * 74 + 72, y + 46, Theme.ACCENT);
+        g.fill(x + tab * 101, y + 44, x + tab * 101 + 98, y + 46, Theme.ACCENT);
 
-        int rowY = y + 52;
-        for (Module m : shown()) {
-            boolean hover = mouseX() >= x && mouseX() < x + W && mouseY() >= rowY && mouseY() < rowY + ROW - 2;
-            g.fill(x, rowY, x + W, rowY + ROW - 2, hover ? Theme.HOVER : Theme.ROW);
-            g.text(font, m.label, x + 8, rowY + 5, Theme.WHITE, false);
-            int sx = x + W - 30;
-            g.fill(sx, rowY + 4, sx + 24, rowY + 14, m.enabled ? Theme.ACCENT : Theme.GRAY);
+        List<Module> list = shown();
+        for (int i = 0; i < list.size(); i++) {
+            Module m = list.get(i);
+            int cx = cellX(i);
+            int cy = cellY(i);
+            g.fill(cx, cy, cx + 148, cy + ROW - 2, inCell(i, mouseX(), mouseY()) ? Theme.HOVER : Theme.ROW);
+            g.text(font, m.label, cx + 6, cy + 5, Theme.WHITE, false);
+            int sx = cx + 120;
+            g.fill(sx, cy + 4, sx + 24, cy + 14, m.enabled ? Theme.ACCENT : Theme.GRAY);
             int knob = m.enabled ? sx + 15 : sx + 1;
-            g.fill(knob, rowY + 5, knob + 8, rowY + 13, Theme.WHITE);
-            rowY += ROW;
+            g.fill(knob, cy + 5, knob + 8, cy + 13, Theme.WHITE);
         }
         if (tab == 2) {
-            g.fill(x, rowY, x + W, rowY + ROW - 2, Theme.ROW);
-            g.text(font, "Volo creativa (clicca)", x + 8, rowY + 5, Theme.WHITE, false);
-            String value = Config.flyBoost == 1.0F ? "Normale" : Config.flyBoost + "x";
-            g.text(font, value, x + W - 8 - font.width(value), rowY + 5, Theme.ACCENT, false);
+            int i = list.size();
+            g.fill(cellX(i), cellY(i), cellX(i) + 148, cellY(i) + ROW - 2,
+                    inCell(i, mouseX(), mouseY()) ? Theme.HOVER : Theme.ROW);
+            g.text(font, "Volo creativa", cellX(i) + 6, cellY(i) + 5, Theme.WHITE, false);
+            String value = Config.flyBoost == 1.0F ? "No" : Config.flyBoost + "x";
+            g.text(font, value, cellX(i) + 142 - font.width(value), cellY(i) + 5, Theme.ACCENT, false);
         }
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double my = event.y() - top() - 52;
         List<Module> list = shown();
-        if (event.x() >= left() && event.x() < left() + W && my >= 0 && (int) my / ROW < list.size()) {
-            Module m = list.get((int) my / ROW);
-            m.enabled = !m.enabled;
-            Config.save();
-            return true;
+        for (int i = 0; i < list.size(); i++) {
+            if (inCell(i, event.x(), event.y())) {
+                list.get(i).enabled = !list.get(i).enabled;
+                Config.save();
+                return true;
+            }
         }
-        if (tab == 2 && event.x() >= left() && event.x() < left() + W && my >= 0 && (int) my / ROW == list.size()) {
+        if (tab == 2 && inCell(list.size(), event.x(), event.y())) {
             float f = Config.flyBoost;
             Config.flyBoost = f < 1.5F ? 1.5F : f < 2.0F ? 2.0F : f < 4.0F ? 4.0F : 1.0F;
             Config.save();

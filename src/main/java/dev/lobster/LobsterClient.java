@@ -29,6 +29,7 @@ public class LobsterClient implements ClientModInitializer {
     private KeyMapping saveKey;
     private KeyMapping lookKey;
     private boolean boosted;
+    private boolean wasDead;
     private boolean addedNightVision;
 
     public static KeyMapping[] keys;
@@ -51,6 +52,11 @@ public class LobsterClient implements ClientModInitializer {
 
         HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR,
                 Identifier.fromNamespaceAndPath("lobster", "saturation"), graphics -> Saturation.draw(graphics));
+
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> graphics -> {
+            if (Module.CROSSHAIR.enabled) Crosshair.hud(graphics);
+            else original.extractRenderState(graphics);
+        });
 
         keys = new KeyMapping[] {menuKey, zoomKey, saveKey, lookKey};
 
@@ -108,6 +114,10 @@ public class LobsterClient implements ClientModInitializer {
         }
 
         if (mc.player == null) return;
+
+        boolean dead = mc.player.isDeadOrDying();
+        if (dead && !wasDead && Module.DEATH.enabled) Waypoints.addDeath();
+        wasDead = dead;
 
         // Volo veloce, solo in creativa
         var abilities = mc.player.getAbilities();

@@ -52,6 +52,7 @@ public class WaypointScreen extends LobsterScreen {
             g.fill(x, rowY, x + W, rowY + 18, p.equals(selected) ? Theme.HOVER : Theme.ROW);
             g.text(font, font.plainSubstrByWidth(p.name(), 92), x + 6, rowY + 5, Theme.WHITE, false);
             g.text(font, p.x() + " " + p.y() + " " + p.z(), x + 104, rowY + 5, Theme.GRAY, false);
+            if (Module.WAYCOLORS.enabled) g.fill(x + W - 68, rowY + 4, x + W - 58, rowY + 14, p.shownColor());
             g.text(font, p.visible() ? "Si" : "No", x + W - 44, rowY + 5,
                     p.visible() ? Theme.ACCENT : Theme.GRAY, false);
             g.text(font, "X", x + W - 14, rowY + 5, Theme.RED, false);
@@ -74,6 +75,9 @@ public class WaypointScreen extends LobsterScreen {
                 nameBox.setValue("");
             } else if (mx >= W - 52) {
                 Waypoints.Point updated = Waypoints.toggle(p);
+                if (p.equals(selected)) selected = updated;
+            } else if (Module.WAYCOLORS.enabled && mx >= W - 74) {
+                Waypoints.Point updated = Waypoints.nextColor(p);
                 if (p.equals(selected)) selected = updated;
             } else {
                 selected = null;

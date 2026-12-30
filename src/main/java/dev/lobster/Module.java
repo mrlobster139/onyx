@@ -16,7 +16,12 @@ public enum Module {
     FREELOOK("Freelook (Alt)", true),
     WAYPOINTS("Waypoint a schermo", true),
     SATURATION("Saturazione", true),
-    USERS("Aragosta utenti", true);
+    USERS("Aragosta utenti", true),
+    CPS("Contatore CPS", true),
+    CROSSHAIR("Mirino custom", false),
+    DEATH("Waypoint morte", true),
+    WAYCOLORS("Colori waypoint", true),
+    PROFILES("Profili", true);
 
     public final String label;
     public final boolean def;
