@@ -3,7 +3,7 @@ plugins {
 }
 
 version = '1.0.0'
-group = 'dev.onyx'
+group = 'dev.lobster'
 
 dependencies {
     minecraft 'com.mojang:minecraft:26.4'

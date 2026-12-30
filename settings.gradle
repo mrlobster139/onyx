@@ -4,4 +4,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'onyx-client'
+rootProject.name = 'lobster-client'
