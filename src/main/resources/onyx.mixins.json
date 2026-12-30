@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "dev.onyx.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "client": ["CameraMixin", "EntityMixin", "ScrollMixin"],
-  "injectors": { "defaultRequire": 1 }
-}
