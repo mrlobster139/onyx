@@ -48,17 +48,11 @@ public final class Markers {
             if (!p.visible() || !p.dimension().equals(dimension)) continue;
             Vec3 target = new Vec3(p.x() + 0.5, p.y() + 1.0, p.z() + 0.5);
             double[] c = camera(mc, target, partial);
-            double dx = c[0] * focal(g) / Math.max(0.05, Math.abs(c[2]));
-            double dy = -c[1] * focal(g) / Math.max(0.05, Math.abs(c[2]));
-            double limitX = halfW - 30;
-            double limitY = halfH - 30;
-            if (c[2] <= 0 || Math.abs(dx) > limitX || Math.abs(dy) > limitY) {
-                // fuori vista: si ferma sul bordo, dalla parte giusta
-                if (c[2] <= 0 && Math.abs(dx) + Math.abs(dy) < 1) dy = 1;
-                double k = Math.min(limitX / Math.max(0.001, Math.abs(dx)), limitY / Math.max(0.001, Math.abs(dy)));
-                dx *= k;
-                dy *= k;
-            }
+            // visibile solo quando guardi verso il punto
+            if (c[2] <= 0.1) continue;
+            double dx = c[0] * focal(g) / c[2];
+            double dy = -c[1] * focal(g) / c[2];
+            if (Math.abs(dx) > halfW || Math.abs(dy) > halfH) continue;
             int x = (int) (halfW + dx);
             int y = (int) (halfH + dy);
             String text = p.name() + "  " + Math.round(mc.player.position().distanceTo(target)) + "m";
