@@ -1,0 +1,51 @@
+package dev.lobster;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.phys.Vec3;
+
+/** Waypoint mostrati sullo schermo. */
+public final class Markers {
+    /** Restituisce {destra, alto, profondita} del punto rispetto alla telecamera. */
+    private static double[] camera(Minecraft mc, Vec3 target, float partial) {
+        double yaw = Math.toRadians(View.yaw);
+        double pitch = Math.toRadians(View.pitch);
+        Vec3 forward = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
+        Vec3 up = right.cross(forward);
+        Vec3 eye = mc.player.getEyePosition(partial);
+        // in terza persona la telecamera sta circa 4 blocchi dietro (o davanti)
+        if (!mc.options.getCameraType().isFirstPerson()) eye = eye.subtract(forward.scale(4));
+        Vec3 d = target.subtract(eye);
+        return new double[] {d.dot(right), d.dot(up), d.dot(forward)};
+    }
+
+    private static double focal(GuiGraphicsExtractor g) {
+        return g.guiHeight() / 2.0 / Math.tan(Math.toRadians(View.fov) / 2.0);
+    }
+
+    public static void waypoints(GuiGraphicsExtractor g, Minecraft mc) {
+        if (mc.level == null) return;
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        String dimension = mc.level.dimension().identifier().getPath();
+        double halfW = g.guiWidth() / 2.0;
+        double halfH = g.guiHeight() / 2.0;
+        for (Waypoints.Point p : Waypoints.here()) {
+            if (!p.visible() || !p.dimension().equals(dimension)) continue;
+            Vec3 target = new Vec3(p.x() + 0.5, p.y() + 1.0, p.z() + 0.5);
+            double[] c = camera(mc, target, partial);
+            // visibile solo quando guardi verso il punto
+            if (c[2] <= 0.1) continue;
+            double dx = c[0] * focal(g) / c[2];
+            double dy = -c[1] * focal(g) / c[2];
+            if (Math.abs(dx) > halfW || Math.abs(dy) > halfH) continue;
+            int x = (int) (halfW + dx);
+            int y = (int) (halfH + dy);
+            String text = p.name() + "  " + Math.round(mc.player.position().distanceTo(target)) + "m";
+            int w = mc.font.width(text) / 2 + 3;
+            g.fill(x - 2, y - 2, x + 3, y + 3, p.shownColor());
+            g.fill(x - w, y + 5, x + w, y + 17, Theme.PANEL);
+            g.centeredText(mc.font, text, x, y + 7, Theme.WHITE);
+        }
+    }
+}
